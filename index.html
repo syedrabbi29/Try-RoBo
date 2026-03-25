@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROBO-V — Smart Robot</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080c14; --grid:rgba(0,255,200,0.04);
+  --primary:#00ffc8; --secondary:#0af; --accent:#ff3c6e;
+  --panel:rgba(0,255,200,0.05); --border:rgba(0,255,200,0.18);
+  --text:#c8fff4; --dim:#4a8070;
+  --glow:0 0 20px rgba(0,255,200,0.35);
+  --glow-strong:0 0 40px rgba(0,255,200,0.6),0 0 80px rgba(0,255,200,0.2);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);font-family:'Share Tech Mono',monospace;
+  color:var(--text);min-height:100vh;display:flex;
+  flex-direction:column;align-items:center;overflow-x:hidden;padding-bottom:2rem;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at center,transparent 40%,rgba(8,12,20,.9) 100%);
+}
+header{position:relative;z-index:1;padding:2rem 1rem .5rem;text-align:center}
+.title{
+  font-family:'Orbitron',monospace;font-size:clamp(1.8rem,5vw,3rem);
+  font-weight:900;letter-spacing:.25em;color:var(--primary);
+  text-shadow:var(--glow-strong);text-transform:uppercase;
+}
+.subtitle{font-size:.75rem;letter-spacing:.3em;color:var(--dim);margin-top:.3rem;text-transform:uppercase}
+
+/* ARENA */
+.arena{
+  position:relative;z-index:1;width:min(96vw,780px);
+  margin:1.5rem auto 0;background:var(--panel);
+  border:1px solid var(--border);border-radius:4px;
+  overflow:hidden;height:240px;
+  box-shadow:var(--glow),inset 0 0 60px rgba(0,255,200,.03);
+}
+.arena-label{position:absolute;top:8px;left:12px;font-size:.6rem;letter-spacing:.2em;color:var(--dim);z-index:2}
+.arena::after{
+  content:'';position:absolute;bottom:52px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+}
+.dir-hint{
+  position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+  display:flex;gap:16px;font-size:.55rem;letter-spacing:.1em;color:var(--dim);
+  white-space:nowrap;
+}
+
+/* ROBOT WRAPPER */
+#robot-wrapper{
+  position:absolute;bottom:52px;left:50%;
+  transform:translateX(-50%);
+  transition:left .35s cubic-bezier(.25,.46,.45,.94);
+  will-change:left;
+}
+#robot-flip{
+  display:flex;flex-direction:column;align-items:center;
+  transition:transform .25s ease;
+}
+
+/* ROBOT */
+.robot{width:70px;display:flex;flex-direction:column;align-items:center}
+.r-antenna{
+  width:2px;height:14px;background:var(--primary);border-radius:2px;
+  animation:antennaPulse 1.4s ease-in-out infinite;
+  box-shadow:0 0 6px var(--primary);position:relative;
+}
+.r-antenna::after{
+  content:'';position:absolute;top:-5px;left:50%;transform:translateX(-50%);
+  width:8px;height:8px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 10px var(--accent);animation:blink 1.4s ease-in-out infinite;
+}
+.r-head{
+  width:50px;height:40px;
+  background:linear-gradient(160deg,#1a2a3a 0%,#0d1a28 100%);
+  border:1.5px solid var(--primary);border-radius:6px 6px 4px 4px;
+  display:flex;align-items:center;justify-content:space-around;
+  padding:8px 8px 4px;
+  box-shadow:0 0 12px rgba(0,255,200,.2),inset 0 1px 0 rgba(0,255,200,.1);
+  position:relative;margin-top:2px;
+}
+.r-eye{
+  width:10px;height:10px;border-radius:50%;background:var(--secondary);
+  box-shadow:0 0 10px var(--secondary),0 0 20px rgba(0,170,255,.5);
+  animation:eyeGlow 2s ease-in-out infinite alternate;
+}
+.r-mouth{
+  position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
+  width:22px;height:5px;background:transparent;
+  border:1.5px solid var(--primary);
+  border-radius:0 0 4px 4px;border-top:none;
+  opacity:.8;transition:height .08s ease;
+}
+.r-neck{
+  width:16px;height:5px;background:#1a2a3a;
+  border-left:1.5px solid var(--border);border-right:1.5px solid var(--border);
+}
+.r-body{
+  width:58px;height:52px;
+  background:linear-gradient(160deg,#152030 0%,#0a1520 100%);
+  border:1.5px solid var(--primary);border-radius:5px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  box-shadow:0 0 15px rgba(0,255,200,.15),inset 0 1px 0 rgba(0,255,200,.08);
+}
+.r-chest-light{
+  width:20px;height:8px;border-radius:2px;background:var(--primary);
+  box-shadow:0 0 12px var(--primary);animation:chestPulse 1.4s ease-in-out infinite;
+}
+.r-chest-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.r-chest-dot{width:5px;height:5px;border-radius:50%;background:rgba(0,255,200,.25)}
+.r-chest-dot.on{background:var(--secondary);box-shadow:0 0 5px var(--secondary)}
+.r-arms{
+  width:78px;display:flex;justify-content:space-between;
+  margin-top:-48px;pointer-events:none;position:relative;z-index:-1;
+}
+.r-arm{
+  width:10px;height:38px;
+  background:linear-gradient(180deg,#152030,#0a1520);
+  border:1.5px solid var(--border);border-radius:3px;position:relative;
+}
+.r-arm::after{
+  content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+  width:12px;height:8px;background:#152030;border:1.5px solid var(--border);border-radius:2px;
+}
+.r-legs{display:flex;gap:8px;margin-top:3px}
+.r-leg{
+  width:16px;height:28px;
+  background:linear-gradient(180deg,#152030,#0a1520);
+  border:1.5px solid var(--border);border-radius:3px 3px 0 0;transform-origin:top center;
+}
+.r-foot{
+  width:22px;height:9px;background:#0f1d2c;
+  border:1.5px solid var(--primary);border-radius:2px;
+  margin-top:-1px;position:relative;left:-3px;
+  box-shadow:0 3px 10px rgba(0,255,200,.2);
+}
+.r-shadow{
+  width:60px;height:8px;background:rgba(0,255,200,.12);
+  border-radius:50%;filter:blur(4px);margin-top:2px;
+}
+.robot.walking .r-leg:first-child{animation:walkL .4s ease-in-out infinite alternate}
+.robot.walking .r-leg:last-child {animation:walkR .4s ease-in-out infinite alternate}
+.robot.walking .r-arm:first-child{animation:armL  .4s ease-in-out infinite alternate}
+.robot.walking .r-arm:last-child {animation:armR  .4s ease-in-out infinite alternate}
+.robot.talking .r-eye{animation:eyeTalk .15s ease-in-out infinite alternate!important}
+
+@keyframes antennaPulse{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.1)}}
+@keyframes blink{0%,80%,100%{opacity:1}90%{opacity:.1}}
+@keyframes eyeGlow{from{box-shadow:0 0 8px var(--secondary)}to{box-shadow:0 0 18px var(--secondary),0 0 30px rgba(0,170,255,.6)}}
+@keyframes eyeTalk{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
+@keyframes chestPulse{0%,100%{opacity:1;transform:scaleX(1)}50%{opacity:.6;transform:scaleX(.85)}}
+@keyframes walkL{from{transform:rotate(-12deg)}to{transform:rotate(8deg)}}
+@keyframes walkR{from{transform:rotate(8deg)}to{transform:rotate(-12deg)}}
+@keyframes armL{from{transform:rotate(10deg)}to{transform:rotate(-10deg)}}
+@keyframes armR{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes activePulse{0%,100%{box-shadow:0 0 15px rgba(255,60,110,.3)}50%{box-shadow:0 0 35px rgba(255,60,110,.6)}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes waveAnim{from{height:3px}to{height:var(--h,10px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* PANEL */
+.panel{
+  position:relative;z-index:1;width:min(96vw,780px);
+  margin:1.2rem auto 0;display:grid;grid-template-columns:1fr 1fr;gap:1rem;
+}
+@media(max-width:520px){.panel{grid-template-columns:1fr}}
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:4px;padding:1rem 1.2rem;
+  box-shadow:inset 0 0 30px rgba(0,255,200,.02);
+}
+.card-label{
+  font-size:.6rem;letter-spacing:.25em;color:var(--dim);
+  text-transform:uppercase;margin-bottom:.7rem;
+  display:flex;align-items:center;gap:6px;
+}
+.card-label::before{
+  content:'';display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--primary);box-shadow:0 0 6px var(--primary);
+}
+#voice-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:.72rem 1rem;background:transparent;
+  border:1.5px solid var(--primary);border-radius:3px;
+  color:var(--primary);font-family:'Orbitron',monospace;font-size:.68rem;
+  font-weight:700;letter-spacing:.15em;cursor:pointer;text-transform:uppercase;
+  transition:all .25s;position:relative;overflow:hidden;
+  box-shadow:0 0 10px rgba(0,255,200,.1);
+}
+#voice-btn::before{content:'';position:absolute;inset:0;background:var(--primary);opacity:0;transition:opacity .25s}
+#voice-btn:hover{box-shadow:var(--glow)}
+#voice-btn:hover::before{opacity:1}
+#voice-btn:hover #btn-text{color:var(--bg)}
+#btn-text{position:relative;z-index:1}
+#voice-btn.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 20px rgba(255,60,110,.4);animation:activePulse 1s ease-in-out infinite}
+#voice-btn.active::before{opacity:0!important}
+#voice-btn.active #btn-text{color:var(--accent)}
+
+#status-bar{font-size:.67rem;letter-spacing:.1em;color:var(--dim);min-height:1.1rem;margin-top:.5rem}
+#status-bar.active{color:var(--primary)}
+
+#waveform{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:.45rem}
+.wave-bar{width:4px;border-radius:2px;background:var(--primary);box-shadow:0 0 4px var(--primary);height:4px;transition:height .1s}
+#waveform.active .wave-bar{animation:waveAnim .5s ease-in-out infinite alternate}
+#waveform.active .wave-bar:nth-child(1){animation-delay:0s;   --h:14px}
+#waveform.active .wave-bar:nth-child(2){animation-delay:.07s; --h:22px}
+#waveform.active .wave-bar:nth-child(3){animation-delay:.14s; --h:26px}
+#waveform.active .wave-bar:nth-child(4){animation-delay:.07s; --h:18px}
+#waveform.active .wave-bar:nth-child(5){animation-delay:.21s; --h:24px}
+#waveform.active .wave-bar:nth-child(6){animation-delay:.07s; --h:10px}
+#waveform.active .wave-bar:nth-child(7){animation-delay:.28s; --h:20px}
+#waveform.active .wave-bar:nth-child(8){animation-delay:.14s; --h:16px}
+
+.or-divider{
+  display:flex;align-items:center;gap:8px;
+  margin:.8rem 0 .65rem;font-size:.58rem;color:var(--dim);letter-spacing:.22em;
+}
+.or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.text-input-row{display:flex;gap:6px}
+#text-cmd{
+  flex:1;background:rgba(0,255,200,.04);border:1.5px solid var(--border);
+  border-radius:3px;color:var(--primary);font-family:'Share Tech Mono',monospace;
+  font-size:.78rem;padding:.55rem .75rem;outline:none;
+  transition:border-color .2s,box-shadow .2s;letter-spacing:.06em;min-width:0;
+}
+#text-cmd::placeholder{color:var(--dim)}
+#text-cmd:focus{border-color:var(--primary);box-shadow:0 0 12px rgba(0,255,200,.18)}
+#text-cmd:disabled{opacity:.5;cursor:not-allowed}
+#send-btn{
+  padding:.55rem .9rem;background:transparent;
+  border:1.5px solid var(--primary);border-radius:3px;
+  color:var(--primary);font-family:'Orbitron',monospace;
+  font-size:.62rem;font-weight:700;letter-spacing:.1em;
+  cursor:pointer;text-transform:uppercase;transition:all .2s;white-space:nowrap;flex-shrink:0;
+}
+#send-btn:hover{background:var(--primary);color:var(--bg);box-shadow:var(--glow)}
+#send-btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:.6rem}
+.chip{
+  padding:3px 10px;border:1px solid var(--border);border-radius:20px;
+  font-size:.6rem;letter-spacing:.12em;color:var(--dim);cursor:pointer;
+  transition:all .18s;font-family:'Orbitron',monospace;background:transparent;
+}
+.chip:hover{border-color:var(--primary);color:var(--primary);box-shadow:0 0 8px rgba(0,255,200,.2);background:rgba(0,255,200,.06)}
+
+/* LOG */
+#voice-log{
+  min-height:64px;display:flex;flex-direction:column;gap:6px;
+  max-height:260px;overflow-y:auto;
+}
+#voice-log::-webkit-scrollbar{width:3px}
+#voice-log::-webkit-scrollbar-track{background:transparent}
+#voice-log::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.log-entry{
+  display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px;
+  font-size:.68rem;opacity:0;animation:fadeIn .3s forwards;
+}
+.log-entry .ts{color:var(--dim);font-size:.57rem;flex-shrink:0;padding-top:2px}
+.log-entry .src{
+  font-size:.5rem;letter-spacing:.1em;padding:2px 5px;border-radius:2px;
+  flex-shrink:0;font-family:'Orbitron',monospace;margin-top:2px;
+}
+.log-entry .src.voice{border:1px solid var(--accent);color:var(--accent)}
+.log-entry .src.text {border:1px solid var(--secondary);color:var(--secondary)}
+.log-entry .src.robot{border:1px solid var(--primary);color:var(--primary)}
+.log-entry .body{color:var(--text);flex:1;word-break:break-word;line-height:1.6}
+.log-entry .body .cmd{color:var(--primary);font-weight:bold}
+.log-entry .body .answer{color:#b0f0dc}
+.log-entry .body .thinking{color:var(--dim);animation:pulse 1s ease-in-out infinite}
+
+/* COMMANDS */
+.cmd-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.cmd-item{display:flex;align-items:center;gap:8px;font-size:.7rem}
+.cmd-key{
+  background:rgba(0,255,200,.08);border:1px solid var(--border);border-radius:3px;
+  padding:2px 8px;color:var(--primary);font-family:'Orbitron',monospace;
+  font-size:.58rem;font-weight:700;letter-spacing:.1em;min-width:58px;text-align:center;
+}
+.cmd-desc{color:var(--dim);font-size:.65rem}
+
+/* READOUT */
+.readout{display:flex;flex-direction:column;gap:6px;font-size:.7rem}
+.readout-row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(0,255,200,.06);padding-bottom:4px}
+.readout-key{color:var(--dim);letter-spacing:.1em}
+.readout-val{color:var(--primary);font-family:'Orbitron',monospace;font-size:.63rem}
+
+footer{
+  position:relative;z-index:1;margin:2rem auto 0;
+  font-size:.6rem;letter-spacing:.18em;color:var(--dim);text-align:center;opacity:.5;
+  line-height:1.8;
+}
+footer span{color:var(--primary);opacity:.8}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">ROBO-V</div>
+  <div class="subtitle">Groq AI Powered Smart Robot &nbsp;·&nbsp; v5.0</div>
+</header>
+
+<!-- ARENA -->
+<div class="arena">
+  <div class="arena-label">// ARENA — UNIT VIEW</div>
+
+  <div id="robot-wrapper">
+    <div id="robot-flip">
+      <div class="robot" id="robot">
+        <div class="r-antenna"></div>
+        <div class="r-head">
+          <div class="r-eye"></div>
+          <div class="r-eye"></div>
+          <div class="r-mouth" id="mouth"></div>
+        </div>
+        <div class="r-neck"></div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div class="r-arms">
+            <div class="r-arm"></div>
+            <div class="r-arm"></div>
+          </div>
+          <div class="r-body">
+            <div class="r-chest-light"></div>
+            <div class="r-chest-grid">
+              <div class="r-chest-dot"></div><div class="r-chest-dot on"></div>
+              <div class="r-chest-dot"></div><div class="r-chest-dot on"></div>
+              <div class="r-chest-dot"></div><div class="r-chest-dot on"></div>
+            </div>
+          </div>
+        </div>
+        <div class="r-legs">
+          <div style="display:flex;flex-direction:column;align-items:center">
+            <div class="r-leg"></div><div class="r-foot"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center">
+            <div class="r-leg"></div><div class="r-foot"></div>
+          </div>
+        </div>
+        <div class="r-shadow"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dir-hint">
+    <span>◀ LEFT / BACK</span>
+    <span>FORWARD / RIGHT ▶</span>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div class="panel">
+
+  <!-- Control Card -->
+  <div class="card">
+    <div class="card-label">Control System</div>
+    <button id="voice-btn" onclick="toggleVoice()">
+      <span id="btn-text">🎤 &nbsp;Start Voice Control</span>
+    </button>
+    <div id="status-bar">// IDLE — AWAITING ACTIVATION</div>
+    <div id="waveform">
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+    </div>
+    <div class="or-divider">OR TYPE COMMAND / QUESTION</div>
+    <div class="text-input-row">
+      <input type="text" id="text-cmd" placeholder="forward / back / তুমি কেমন আছ? / What is AI?" autocomplete="off"/>
+      <button id="send-btn" onclick="sendTextCmd()">SEND</button>
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="runChip('forward')">FORWARD</button>
+      <button class="chip" onclick="runChip('back')">BACK</button>
+      <button class="chip" onclick="runChip('left')">LEFT</button>
+      <button class="chip" onclick="runChip('right')">RIGHT</button>
+      <button class="chip" onclick="runChip('stop')">STOP</button>
+    </div>
+  </div>
+
+  <!-- Log Card -->
+  <div class="card">
+    <div class="card-label">Chat / Command Log</div>
+    <div id="voice-log">
+      <div class="log-entry">
+        <span class="body" style="color:var(--dim)">কমান্ড দিন বা যেকোনো প্রশ্ন করুন…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commands Card -->
+  <div class="card">
+    <div class="card-label">Movement Commands</div>
+    <div class="cmd-grid">
+      <div class="cmd-item"><span class="cmd-key">FORWARD</span><span class="cmd-desc">সামনে / ডানে</span></div>
+      <div class="cmd-item"><span class="cmd-key">RIGHT</span><span class="cmd-desc">সামনে / ডানে</span></div>
+      <div class="cmd-item"><span class="cmd-key">BACK</span><span class="cmd-desc">পিছনে / বামে</span></div>
+      <div class="cmd-item"><span class="cmd-key">LEFT</span><span class="cmd-desc">পিছনে / বামে</span></div>
+      <div class="cmd-item"><span class="cmd-key">STOP</span><span class="cmd-desc">থামো</span></div>
+    </div>
+    <div style="margin-top:.8rem;font-size:.6rem;color:var(--dim);line-height:1.8">
+      ⚡ Powered by <span style="color:var(--primary)">Groq — Llama 3.3 70B</span><br>
+      বাংলা ও ইংরেজি উভয়েই প্রশ্ন করুন 🤖
+    </div>
+  </div>
+
+  <!-- Status Card -->
+  <div class="card">
+    <div class="card-label">Unit Status</div>
+    <div class="readout">
+      <div class="readout-row">
+        <span class="readout-key">STATE</span>
+        <span class="readout-val" id="rd-state">IDLE</span>
+      </div>
+      <div class="readout-row">
+        <span class="readout-key">DIRECTION</span>
+        <span class="readout-val" id="rd-dir">—</span>
+      </div>
+      <div class="readout-row">
+        <span class="readout-key">POSITION</span>
+        <span class="readout-val" id="rd-pos">50%</span>
+      </div>
+      <div class="readout-row">
+        <span class="readout-key">AI ENGINE</span>
+        <span class="readout-val">GROQ ✓</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  ROBO-V &mdash; GROQ AI POWERED &mdash; v5.0<br>
+  Developed by <span>Syed Rabbi</span>
+</footer>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+const GROQ_API_KEY = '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';
+const GROQ_URL     = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL   = 'llama-3.3-70b-versatile';
+
+const SYSTEM_PROMPT = `তুমি ROBO-V নামের একটি বুদ্ধিমান, বন্ধুত্বপূর্ণ রোবট। তোমাকে তৈরি করেছেন ডেভেলপার সৈয়দ রাব্বী।
+
+নিয়ম:
+- যদি কেউ জিজ্ঞেস করে "তোমাকে কে তৈরি করেছে", "who made you", "your creator", "তোমার ডেভেলপার কে", "who built you" বা এই ধরনের যেকোনো প্রশ্ন — উত্তর দাও: "আমাকে তৈরি করেছেন প্রতিভাবান ডেভেলপার সৈয়দ রাব্বী! 🌟"
+- ব্যবহারকারী বাংলায় কথা বললে বাংলায় উত্তর দাও। ইংরেজিতে কথা বললে ইংরেজিতে উত্তর দাও।
+- উত্তর সংক্ষিপ্ত রাখো — সর্বোচ্চ ৩টি বাক্য।
+- বন্ধুত্বপূর্ণ ও হেল্পফুল থাকো।`;
+
+// ══════════════════════════════════════════
+// ROBOT STATE
+// ══════════════════════════════════════════
+const S = {
+  pos: 50,
+  moving: false, dir: null,
+  interval: null,
+  listening: false,
+  busy: false
+};
+
+const wrapper = document.getElementById('robot-wrapper');
+const flip    = document.getElementById('robot-flip');
+const robotEl = document.getElementById('robot');
+const arena   = document.querySelector('.arena');
+const mouth   = document.getElementById('mouth');
+
+function renderRobot() {
+  const px = (S.pos / 100) * arena.offsetWidth;
+  wrapper.style.left = px + 'px';
+  document.getElementById('rd-pos').textContent = Math.round(S.pos) + '%';
+  document.getElementById('rd-state').textContent =
+    S.busy   ? 'THINKING…' :
+    S.moving ? (S.dir === 'forward' ? 'MOVING →' : '← MOVING') : 'IDLE';
+  document.getElementById('rd-dir').textContent =
+    S.moving ? (S.dir === 'forward' ? 'FORWARD →' : '← BACK') : '—';
+}
+
+// ══════════════════════════════════════════
+// MOVEMENT — left=back, right=forward
+// ══════════════════════════════════════════
+function clearMove() {
+  clearInterval(S.interval); S.interval = null;
+  S.moving = false; S.dir = null;
+  robotEl.classList.remove('walking');
+  // reset flip
+  flip.style.transform = 'scaleX(1)';
+  renderRobot();
+}
+
+function startMove(dir) {
+  clearMove();
+  S.moving = true; S.dir = dir;
+  robotEl.classList.add('walking');
+  // face the correct direction
+  flip.style.transform = dir === 'forward' ? 'scaleX(1)' : 'scaleX(-1)';
+  S.interval = setInterval(() => {
+    S.pos += dir === 'forward' ? 0.8 : -0.8;
+    S.pos = Math.max(5, Math.min(95, S.pos));
+    renderRobot();
+  }, 25);
+}
+
+function stopAll() { clearMove(); }
+
+// ══════════════════════════════════════════
+// MOUTH ANIMATION
+// ══════════════════════════════════════════
+let mouthIv = null;
+function startMouth() {
+  robotEl.classList.add('talking');
+  mouthIv = setInterval(() => { mouth.style.height = (3 + Math.random() * 13) + 'px'; }, 80);
+}
+function stopMouth() {
+  robotEl.classList.remove('talking');
+  clearInterval(mouthIv);
+  mouth.style.height = '5px';
+}
+
+// ══════════════════════════════════════════
+// SPEECH SYNTHESIS
+// ══════════════════════════════════════════
+function speak(text, onDone) {
+  if (!window.speechSynthesis) { if(onDone) onDone(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.9; u.pitch = 0.65; u.volume = 1;
+  const voices = speechSynthesis.getVoices();
+  const pick = voices.find(v => /google uk|daniel|alex|fred/i.test(v.name)) || voices[0];
+  if (pick) u.voice = pick;
+  startMouth();
+  u.onend  = () => { stopMouth(); if(onDone) onDone(); };
+  u.onerror = () => { stopMouth(); if(onDone) onDone(); };
+  speechSynthesis.cancel();
+  setTimeout(() => speechSynthesis.speak(u), 80);
+}
+
+// ══════════════════════════════════════════
+// MOVEMENT COMMANDS
+// left  = move back (left direction)
+// right = move forward (right direction)
+// ══════════════════════════════════════════
+const moveCmds = {
+  forward : () => { startMove('forward'); speak('Moving forward!'); },
+  right   : () => { startMove('forward'); speak('Going right!'); },
+  back    : () => { startMove('back');    speak('Going back!'); },
+  left    : () => { startMove('back');    speak('Going left!'); },
+  stop    : () => { stopAll();            speak('Stopping!'); }
+};
+
+// ══════════════════════════════════════════
+// GROQ API
+// ══════════════════════════════════════════
+async function askGroq(question) {
+  const res = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${GROQ_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages: [
+        { role: 'system',    content: SYSTEM_PROMPT },
+        { role: 'user',      content: question }
+      ],
+      max_tokens: 300,
+      temperature: 0.7
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || 'API Error ' + res.status);
+  }
+  const data = await res.json();
+  return data?.choices?.[0]?.message?.content?.trim() || 'দুঃখিত, উত্তর পাওয়া যায়নি।';
+}
+
+// ══════════════════════════════════════════
+// HELPER
+// ══════════════════════════════════════════
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+function addLog(src, bodyHtml) {
+  const ts  = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const log = document.getElementById('voice-log');
+  if (log.children.length === 1 && !log.querySelector('.src')) log.innerHTML = '';
+  const e   = document.createElement('div');
+  e.className = 'log-entry';
+  e.innerHTML = `<span class="ts">${ts}</span><span class="src ${src}">${src.toUpperCase()}</span><span class="body">${bodyHtml}</span>`;
+  log.prepend(e);
+  while(log.children.length > 14) log.removeChild(log.lastChild);
+  return e;
+}
+
+function setInputLock(locked) {
+  document.getElementById('send-btn').disabled = locked;
+  document.getElementById('text-cmd').disabled = locked;
+}
+
+// ══════════════════════════════════════════
+// PROCESS INPUT
+// ══════════════════════════════════════════
+async function processInput(raw, source) {
+  if (!raw.trim() || S.busy) return;
+  const t = raw.toLowerCase().trim();
+
+  // Movement command check
+  const moveKeys = ['forward','back','left','right','stop'];
+  let matched = null;
+  for (const k of moveKeys) {
+    if (t === k || new RegExp('(?:^|\\s)' + k + '(?:\\s|$|[!.])').test(t)) {
+      matched = k; break;
+    }
+  }
+
+  if (matched) {
+    addLog(source, `"${esc(raw)}" → <span class="cmd">${matched.toUpperCase()}</span>`);
+    moveCmds[matched]();
+    return;
+  }
+
+  // AI Q&A
+  S.busy = true; renderRobot();
+  addLog(source, `"${esc(raw)}"`);
+  const thinkEntry = addLog('robot', `<span class="thinking">⏳ ভাবছি…</span>`);
+  setInputLock(true);
+
+  try {
+    const answer = await askGroq(raw);
+    const bodyEl = thinkEntry.querySelector('.body');
+    if (bodyEl) bodyEl.innerHTML = `<span class="answer">${esc(answer)}</span>`;
+    speak(answer, () => { S.busy = false; renderRobot(); });
+  } catch(err) {
+    const bodyEl = thinkEntry.querySelector('.body');
+    if (bodyEl) bodyEl.innerHTML = `<span style="color:var(--accent)">⚠ ${esc(err.message)}</span>`;
+    speak('দুঃখিত, কোনো সমস্যা হয়েছে।');
+    S.busy = false; renderRobot();
+  } finally {
+    setInputLock(false);
+    document.getElementById('text-cmd').focus();
+  }
+}
+
+// ══════════════════════════════════════════
+// TEXT INPUT
+// ══════════════════════════════════════════
+function sendTextCmd() {
+  const inp = document.getElementById('text-cmd');
+  const val = inp.value.trim();
+  if (!val || S.busy) return;
+  inp.value = '';
+  processInput(val, 'text');
+}
+function runChip(cmd) { processInput(cmd, 'text'); }
+document.getElementById('text-cmd').addEventListener('keydown', e => { if(e.key === 'Enter') sendTextCmd(); });
+
+// ══════════════════════════════════════════
+// VOICE RECOGNITION
+// ══════════════════════════════════════════
+let recognition = null;
+function setupRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    alert('⚠️ Voice recognition শুধু Google Chrome বা Edge-এ কাজ করে।\nText input ব্যবহার করুন!');
+    return null;
+  }
+  const r = new SR();
+  r.continuous = true; r.interimResults = false; r.lang = 'bn-BD';
+  r.onresult = e => {
+    const last = e.results[e.results.length - 1];
+    processInput(last[0].transcript.trim(), 'voice');
+  };
+  r.onerror = e => {
+    const s = document.getElementById('status-bar');
+    if (e.error === 'not-allowed')  { s.textContent = '// ERROR: MIC PERMISSION DENIED'; setVoiceOff(); }
+    else if (e.error === 'no-speech') s.textContent = '// LISTENING — NO SPEECH DETECTED';
+    else s.textContent = '// ERROR: ' + e.error.toUpperCase();
+  };
+  r.onend = () => { if(S.listening){ try{ r.start() }catch(e){} } };
+  return r;
+}
+function setVoiceOff() {
+  S.listening = false;
+  document.getElementById('voice-btn').classList.remove('active');
+  document.getElementById('btn-text').textContent = '🎤 \u00a0Start Voice Control';
+  const s = document.getElementById('status-bar');
+  s.textContent = '// IDLE — AWAITING ACTIVATION'; s.classList.remove('active');
+  document.getElementById('waveform').classList.remove('active');
+}
+function toggleVoice() {
+  if (!S.listening) {
+    if (!recognition) recognition = setupRecognition();
+    if (!recognition) return;
+    try {
+      recognition.start(); S.listening = true;
+      document.getElementById('voice-btn').classList.add('active');
+      document.getElementById('btn-text').textContent = '⏹ \u00a0Stop Listening';
+      const s = document.getElementById('status-bar');
+      s.textContent = '// LISTENING — SPEAK NOW'; s.classList.add('active');
+      document.getElementById('waveform').classList.add('active');
+      speak('Voice control activated. Ready!');
+    } catch(e) {
+      document.getElementById('status-bar').textContent = '// ERROR: COULD NOT START MIC';
+    }
+  } else {
+    if(recognition) recognition.stop();
+    setVoiceOff();
+  }
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+window.addEventListener('load', () => {
+  renderRobot();
+  if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>{}; }
+});
+</script>
+</body>
+</html>
